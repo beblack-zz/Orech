@@ -1,17 +1,17 @@
 /**
- * Drobnosti na /parta: svitek s průvodem a parta na louce
+ * Drobnosti na /parta: průvod pod japonskými hodinami a parta na louce
  * v závěru. Postavičky v průvodu jsou živé scény a hýbou se samy (běh mají
- * ve svých komponentách), tady se jen srovná svitek a rozmluví malé podoby.
+ * ve svých komponentách), tady se jen pustí hodiny a rozmluví malé podoby.
  */
 import { ucinkujici } from "../../data/parta3";
 import type { PostavaId } from "../../data/parta";
 import { rekni } from "../parta2/kami";
 import * as zvuk from "../parta2/zvuk";
+import { initWadokei } from "./wadokei";
 
 export function initPruvod() {
-  /* na úzkém okně se svitek posouvá do stran — začne u čela průvodu, tedy vpravo */
-  const svitek = document.querySelector<HTMLElement>("[data-svitek]");
-  if (svitek && svitek.scrollWidth > svitek.clientWidth + 4) svitek.scrollLeft = svitek.scrollWidth;
+  /* kdo jde, určují japonské hodiny — oknem uprostřed ciferníku je vidět jen on */
+  initWadokei();
 }
 
 export function initZaver() {

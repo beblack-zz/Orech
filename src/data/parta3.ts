@@ -138,3 +138,49 @@ export const pruvod: { id: PostavaId; nese: string }[] = [
   { id: "pecinka", nese: "Čóčin si rozsvítila sama. Sirky nenosí." },
   { id: "cedulka", nese: "Jde první a nese jméno. Bez něj by nikdo nevěděl, čí je to průvod." },
 ];
+
+/* ——— Wadokei: japonské hodiny nad průvodem ——— */
+
+/**
+ * Staré japonské hodiny (wadokei) měřily čas nestejně dlouhými hodinami:
+ * den od svítání do západu slunce i noc od západu do svítání se dělily na
+ * šest dílů, takže v zimě byla noční hodina dlouhá a v létě krátká. Každá
+ * hodina (toki) nesla jméno zvířete zvěrokruhu a zvon na začátku odbíjel
+ * počet úderů od devíti dolů: devět, osm, sedm, šest, pět, čtyři. Šest
+ * odbíjelo dvakrát denně — za svítání (ake-mucu) a za soumraku (kure-mucu).
+ *
+ * Noc má sedm úderů od západu do svítání a v průvodu jde právě sedm kami:
+ * každý se ukáže ve své noční hodině. Cedulka vyráží první se soumrakem,
+ * Bublinka chodí v hodině duchů (uši-micu) a Hlínka dochází ze spaní za
+ * svítání. Přes den průvod nejde.
+ *
+ * Pořadí od svítání, jak jdou za sebou kolem dokola.
+ */
+export interface Toki {
+  znak: string;
+  /** „hodina zajíce“ */
+  hodina: string;
+  uderu: number;
+  /** Jméno úderu, jak se mu říkalo (latinkou podle české výslovnosti) */
+  jmeno: string;
+  /** Česky, co ta chvíle znamená */
+  co: string;
+  /** Kdo z průvodu jde v téhle hodině; přes den nikdo */
+  kami?: PostavaId;
+}
+/* Prvních šest od svítání jsou denní hodiny, dalších šest od soumraku noční.
+   Hlínka má hodinu zajíce — první po svítání, kdy dochází ze spaní. */
+export const TOKI: Toki[] = [
+  { znak: "卯", hodina: "hodina zajíce", uderu: 6, jmeno: "ake-mucu", co: "svítání — Hlínka dochází ze spaní", kami: "hlinka" },
+  { znak: "辰", hodina: "hodina draka", uderu: 5, jmeno: "asa-icucu", co: "ráno, parta je zpátky dole v dílně" },
+  { znak: "巳", hodina: "hodina hada", uderu: 4, jmeno: "hiru-jocu", co: "dopoledne, parta hlídá dílnu" },
+  { znak: "午", hodina: "hodina koně", uderu: 9, jmeno: "hiru-kokonocu", co: "poledne" },
+  { znak: "未", hodina: "hodina kozy", uderu: 8, jmeno: "hiru-jacu", co: "odpoledne — odtud se japonsky svačině říká ojacu" },
+  { znak: "申", hodina: "hodina opice", uderu: 7, jmeno: "jú-nanacu", co: "podvečer, za chvíli se vyráží" },
+  { znak: "酉", hodina: "hodina kohouta", uderu: 6, jmeno: "kure-mucu", co: "soumrak — Cedulka vyráží první", kami: "cedulka" },
+  { znak: "戌", hodina: "hodina psa", uderu: 5, jmeno: "joi-icucu", co: "první hvězdy, Pecinka si svítí sama", kami: "pecinka" },
+  { znak: "亥", hodina: "hodina kance", uderu: 4, jmeno: "jo-jocu", co: "čas na čaj — Vážička nerozlije", kami: "vazicka" },
+  { znak: "子", hodina: "hodina krysy", uderu: 9, jmeno: "majonaka kokonocu", co: "půlnoc — Kapce zaduní hrom", kami: "kapka" },
+  { znak: "丑", hodina: "hodina buvola", uderu: 8, jmeno: "uši-micu", co: "hodina duchů — Bublinka a její bludička", kami: "bublinka" },
+  { znak: "寅", hodina: "hodina tygra", uderu: 7, jmeno: "akacuki nanacu", co: "nejtmavší chvíle — Střípek svítí zlatými švy", kami: "stripek" },
+];

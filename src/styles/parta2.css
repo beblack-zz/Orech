@@ -418,8 +418,8 @@ body.p2 {
   will-change: transform;
 }
 /* Závěs s kami (Zaves.astro) visí na každé stránce ze spodní hrany pruhu,
-   vlevo vedle zvonkohry — v pruhu samém místo nezabírá. Odkaz je jen kroužek
-   a břevno torii hned pod hranou (na Partě 2 otevře omamori, jinde vede na
+   vlevo vedle zvonkohry — v pruhu samém místo nezabírá. Odkaz je kroužek
+   a břevno torii hned pod hranou (a nalezení kami na šňůrkách, viz níž) (na Partě 2 otevře omamori, jinde vede na
    Partu 2); šňůrky pod ním na myš nereagují a jde pod nimi klikat dál na
    stránku. Háček sedí na tahu po okraji bubliny: tah běží 3,25 px nad spodní
    hranou (OSA v tah-kresba.ts) a háček je 1,4 px pod vrškem kresby.
@@ -451,6 +451,9 @@ body.p2 {
   filter: drop-shadow(0 3px 2.5px rgba(28, 20, 44, 0.26));
   will-change: transform;
 }
+/* Nalezení kami na šňůrkách se dají klepnout taky — klik probublá do odkazu a otevře omamori jako brána;
+   prázdné korálky a šňůrky dál propouštějí kliky na stránku */
+.zaves .zv-misto.je { pointer-events: auto; cursor: pointer; }
 /* Na místě buď korálek, nebo nalezený kami — ten přiskočí a šňůrka sebou cukne (zaves.ts) */
 .zv-misto.je .zv-koralek { display: none; }
 .zv-kami { transform-box: fill-box; transform-origin: 50% 50%; }
@@ -968,8 +971,17 @@ body.p2 {
 .hlava-menu a { padding: 12px 16px; border-radius: 14px; text-decoration: none; font-size: 17px; }
 .hlava-menu a[aria-current="page"] { background: var(--inkoust); color: var(--papir); }
 
-/* Dvanáct položek se do pruhu vejde až od 1400 px — pod tím je menu */
-@media (max-width: 1400px) {
+/*
+  Všech devět položek se do pruhu vejde od ~1040 px (změřeno: značka 176,
+  menu 655, akce 143). Pod 1060 px odejdou škrtnuté do hamburgeru a v pruhu
+  zůstanou jen ty platné; pod 900 px je v hamburgeru všechno.
+*/
+@media (900px <= width < 1060px) {
+  .hlava-nav a.skrtnuto { display: none; }
+  .hlava-menu a:not(.skrtnuto) { display: none; }
+  .hlava-menu-tlacitko { display: grid; }
+}
+@media (width < 900px) {
   .hlava-nav { display: none; }
   .hlava-akce { margin-left: auto; }
   /* přibylo tlačítko menu, zvonkohra se posunula doleva a závěs s ní */

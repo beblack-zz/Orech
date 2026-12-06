@@ -17,18 +17,16 @@
  */
 import { Image } from "astro:assets";
 import Kami from "../parta2/Kami.astro";
-import Postavicka from "../characters/Postavicka.astro";
 import { dilna, DILNA_W, DILNA_H } from "./kresba/dilna";
 import { zastavky } from "../../data/domek2";
-import { kurzy, rezervace } from "../../data/rezervace";
-import { otazky, glazury } from "../../data/kurzy2";
+import { kurzy } from "../../data/rezervace";
+import { glazury } from "../../data/kurzy2";
 import { produkty } from "../../data/obchod";
 import { parta } from "../../data/parta";
 import { kdy } from "../../data/dilna";
 import { oDilne, kontakt } from "../../data/uvod2";
 import type { Sezona } from "../../data/uvod2";
 import type { PostavaId } from "../../data/parta";
-import foto6675 from "../../../images/Dilna/6675.jpg";
 import foto6677 from "../../../images/Dilna/6677.jpg";
 import foto6679 from "../../../images/Dilna/6679.jpg";
 import foto6685 from "../../../images/Dilna/6685.jpg";
@@ -39,7 +37,7 @@ interface Props {
 }
 const { sezona } = Astro.props;
 
-const fotky: Record<string, ImageMetadata> = { "6675": foto6675, "6677": foto6677, "6679": foto6679, "6685": foto6685, fotodilna: fotoDilna };
+const fotky: Record<string, ImageMetadata> = { "6677": foto6677, "6679": foto6679, "6685": foto6685, fotodilna: fotoDilna };
 const d = dilna("prohlidka", "dp");
 const W = DILNA_W;
 const H = DILNA_H;
@@ -53,20 +51,12 @@ const postava = (id: string, nasobek = 1.45) => {
 };
 const kamera = (id: string) => (d.kamery[id] ?? d.kamery.prehled).join(",");
 
-const jmeno = (id: string) => parta.find((p) => p.id === id)?.name ?? id;
-const otazka = (q: string) => otazky.find((o) => o.q === q);
 const pecinka = parta.find((p) => p.id === "pecinka");
 /** Kurzy jsou jen zvláštní vlaky z Rezervace — u kruhů se ukáže ten na kruhu */
 const k0 = kurzy.find((k) => k.id === "kruh") ?? kurzy[0];
 const kusy = produkty.slice(0, 4);
 const glazura = (nazev: string) => glazury.find((g) => g.nazev === nazev.toLowerCase());
 const mail = (predmet: string, telo: string) => `mailto:${kontakt.email}?subject=${encodeURIComponent(predmet)}&body=${encodeURIComponent(telo)}`;
-/* Kolik se vejde, říká Rezervace — v kurzy2.ts je ještě stará odpověď „nejvýš 8 lidí“ */
-const kolik = otazka("Kolik nás bude?");
-const chatKafe = [
-  otazka("Co si mám vzít s sebou?"),
-  kolik && { ...kolik, a: `Na hodinu jsou v dílně ${rezervace.mist} místa, na celodenním kurzu ${k0.mist}. U kruhu se na každého dostane.` },
-];
 const z = Object.fromEntries(zastavky.map((x) => [x.id, x]));
 const kamiVKresbe: PostavaId[] = ["vazicka", "hlinka", "pecinka", "stripek", "cedulka", "kapka", "kachlik"];
 ---
@@ -99,10 +89,10 @@ const kamiVKresbe: PostavaId[] = ["vazicka", "hlinka", "pecinka", "stripek", "ce
                   <button type="button" class="rez-misto" data-akce="kus" data-kus={i} data-stanice="regal" style={misto(d.mista[`kus${i}`].box)} aria-label={`Vzít z regálu: ${k.name}`}></button>
                 ))}
                 <button type="button" class="rez-misto" data-akce="voda" data-stanice="voda" style={misto(d.mista.voda.box)} aria-label="Pustit vodu v dřezu"></button>
-                <button type="button" class="rez-misto" data-akce="kafe" data-stanice="kafe" style={misto(d.mista.kafe.box)} aria-label="Postavit na kafe"></button>
-                <button type="button" class="rez-misto" data-akce="glazury" data-stanice="kafe" style={misto(d.mista.glazury.box)} aria-label="Skříňka s glazurami"></button>
-                <button type="button" class="rez-misto" data-akce="knihy" data-stanice="kafe" style={misto(d.mista.knihy.box)} aria-label="Knihovnička"></button>
-                <button type="button" class="rez-misto" data-akce="dvere" data-stanice="kafe" style={misto(d.mista.dvere.box)} aria-label="Šedé dveře do domu"></button>
+                <button type="button" class="rez-misto" data-akce="kafe" data-stanice="voda" style={misto(d.mista.kafe.box)} aria-label="Postavit na kafe"></button>
+                <button type="button" class="rez-misto" data-akce="glazury" data-stanice="voda" style={misto(d.mista.glazury.box)} aria-label="Skříňka s glazurami"></button>
+                <button type="button" class="rez-misto" data-akce="knihy" data-stanice="voda" style={misto(d.mista.knihy.box)} aria-label="Knihovnička"></button>
+                <button type="button" class="rez-misto" data-akce="dvere" data-stanice="voda" style={misto(d.mista.dvere.box)} aria-label="Šedé dveře do domu"></button>
                 <button type="button" class="rez-misto" data-akce="lampa" data-stanice="regal" style={misto(d.mista.lampa.box)} aria-label="Rozsvítit stojací lampu"></button>
                 {kusy.map((k, i) => (
                   <p class="kus-cedulka" data-cedulka={i} style={`left:${((d.mista[`kus${i}`].box[0] / W) * 100 - 6).toFixed(3)}%;top:${(((d.mista[`kus${i}`].box[1] - 36) / H) * 100).toFixed(3)}%`} aria-hidden="true">
@@ -240,32 +230,6 @@ const kamiVKresbe: PostavaId[] = ["vazicka", "hlinka", "pecinka", "stripek", "ce
           </figure>
         </article>
 
-        {/* ——— Kafe ——— */}
-        <article class="stanice papir" id="stanice-kafe" data-stanice="kafe" data-hodina="13.9" data-kamera={kamera("kafe")} aria-labelledby="kafe-nadpis">
-          <p class="stanice-poradi"><span class="stanice-znak" lang="ja">{z.kafe.znak}</span> {z.kafe.nazev}</p>
-          <h3 class="stanice-nazev" id="kafe-nadpis">{z.kafe.titulek}</h3>
-          <p class="stanice-meta">{oDilne.kafe}</p>
-          <p>{z.kafe.text}</p>
-          <div class="stanice-chat">
-            {chatKafe.map((o) => o && (
-              <div class="chat-radek">
-                <p class="chat-q">{o.q}</p>
-                <div class="chat-a">
-                  <span class="chat-a-kami" aria-hidden="true"><Postavicka id={o.kdo} size={52} varianta="kami" /></span>
-                  <p><b>{jmeno(o.kdo)}</b>{o.a}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <div class="stanice-akce">
-            <button type="button" class="tlacitko tlacitko-maly" data-akce="kafe">Postavit na kafe</button>
-            <a class="tlacitko tlacitko-maly tlacitko-obrys" href="/kontakt#kudy">Kudy k nám</a>
-          </div>
-          <figure class="dm-polaroid">
-            <Image src={fotky[z.kafe.foto.soubor]} alt={z.kafe.foto.alt} width={760} widths={[360, 560, 760]} sizes="(min-width: 861px) 360px, 80vw" format="webp" style={`object-position:${z.kafe.foto.kde}`} />
-            <figcaption>{z.kafe.foto.popis}</figcaption>
-          </figure>
-        </article>
       </div>
     </div>
 

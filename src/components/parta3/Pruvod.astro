@@ -1,18 +1,26 @@
 ---
 /**
- * Průvod s lampiony — sedm podob Lampion z /marcel pohromadě, tak jak byly
- * kreslené: bez pozadí, šlapou na místě, trochu z boku. Jdou po papírovém
- * svitku emaki (vodorovný obraz, který se čte odvíjením): postavičky stojí,
- * a za nimi ujíždí mlha a lucerny podél cesty, takže průvod jde.
+ * Průvod s lampiony řízený japonskými hodinami wadokei. Sedm podob Lampion
+ * z /marcel (kreslené bez pozadí, šlapou na místě, trochu z boku) jde
+ * v noci jeden po druhém, každý ve své hodině — a je vidět kulatým oknem
+ * marumado uprostřed ciferníku. Za ním ujíždí krajina (pruhy mlhy, kopce,
+ * kamenné lucerny a torii), takže jde, a obloha v okně má barvu té hodiny.
  *
- * Každá postavička je živá scéna a reaguje na klepnutí po svém. Na úzkém
- * okně se svitek posouvá do stran prstem.
+ * Ciferník je hlavní věc sekce: noc se dělí na šest nestejně dlouhých
+ * hodin podle skutečného západu a východu slunce v Ořechu, sedm kami má
+ * sedm hodin od soumraku do rána, přes den nejde nikdo. Kresba a počty
+ * jsou v ./wadokei.ts, chod (otáčení, odbíjení, přetočení noci) ve
+ * scripts/parta3/wadokei.ts. Vlevo je, jaká je hodina, vpravo karta toho,
+ * kdo jde. Bez skriptu je vidět Cedulka, jako za soumraku.
  *
- * Kachlík a Šamotka lampion nemají — v průvodu nejdou a text pod svitkem
+ * Každá postavička je živá scéna a reaguje na klepnutí po svém — v okně se
+ * proto ciferník netáhne, klepnutí patří jí.
+ *
+ * Kachlík a Šamotka lampion nemají — v průvodu nejdou a text pod hodinami
  * říká proč.
  *
- * Nad horní hranou svitku hned u levého válečku vykukuje černá Pecinka —
- * hra na hledání kami (schovej v parta2/sber.ts, voláno z parta3/hlavni.ts).
+ * Zpoza lakovaného rámu hodin vykukuje černá Pecinka — hra na hledání kami
+ * (schovej v parta2/sber.ts, voláno z parta3/hlavni.ts).
  */
 import VazickaGejsa from "../characters/kami-buh/VazickaGejsa.astro";
 import KapkaHrom from "../characters/kami-buh/KapkaHrom.astro";
@@ -21,22 +29,28 @@ import PecinkaOhen from "../characters/kami-buh/PecinkaOhen.astro";
 import BublinkaStrasidlo from "../characters/kami-buh/BublinkaStrasidlo.astro";
 import HlinkaZeme from "../characters/kami-buh/HlinkaZeme.astro";
 import CedulkaEma from "../characters/kami-buh/CedulkaEma.astro";
-import { pruvod } from "../../data/parta3";
+import { pruvod, TOKI } from "../../data/parta3";
 import { parta } from "../../data/parta";
 import { nahoda } from "../parta2/tvary";
+import { slunce, znacky, stred, cifernik, UHEL, DEFS, R, UDERY } from "./wadokei";
 import type { PostavaId } from "../../data/parta";
 import PecinkaSchovka from "../characters/schovka/Pecinka.astro";
+import Postavicka from "../characters/Postavicka.astro";
 
+/** Kdo je vidět bez skriptu: Cedulka jde první, se soumrakem */
+const PRVNI: PostavaId = "cedulka";
 const Lampion = {
   hlinka: HlinkaZeme, bublinka: BublinkaStrasidlo, stripek: StripekZlato, kapka: KapkaHrom,
   vazicka: VazickaGejsa, pecinka: PecinkaOhen, cedulka: CedulkaEma,
 } as Record<PostavaId, any>;
-const jmeno = (id: PostavaId) => parta.find((p) => p.id === id)!.name;
+const postava = (id: PostavaId) => parta.find((p) => p.id === id)!;
+const jmeno = (id: PostavaId) => postava(id).name;
 
 /*
- * Pozadí svitku: pruhy mlhy suyari-gasumi (dlouhé oblé pásy, jak se malují
- * na starých svitcích), bledé kopce a kamenné lucerny podél cesty. Kreslí se
- * dvakrát za sebou a posouvá o polovinu šířky, takže běží dokola beze švu.
+ * Krajina za oknem: pruhy mlhy suyari-gasumi (dlouhé oblé pásy, jak se
+ * malují na starých svitcích), bledé kopce, torii a kamenné lucerny podél
+ * cesty. Kreslí se dvakrát za sebou a posouvá o celou šířku, takže běží
+ * dokola beze švu.
  */
 const S = 1600, V = 300;
 const r = nahoda(41);
@@ -55,7 +69,20 @@ const torii = [760].map(
   (x) =>
     `<g transform="translate(${x} 236)" fill="#D8A68F" opacity="0.7"><rect x="-34" y="-78" width="7" height="78"/><rect x="27" y="-78" width="7" height="78"/><rect x="-44" y="-62" width="88" height="6"/><path d="M-52 -84 Q0 -76 52 -84 L54 -92 Q0 -84 -54 -92 Z"/></g>`,
 );
-const pas = `<path d="${kopce}" fill="#E4D6B8" opacity="0.55"/><g fill="#E9D9B2" opacity="0.75">${mlha.join("")}</g>${torii.join("")}${lucerny.join("")}`;
+const pas = `<path d="M0 262 H1600 V300 H0 Z" fill="#CDBB96" opacity="0.6"/><path d="${kopce}" fill="#E4D6B8" opacity="0.55"/><g fill="#E9D9B2" opacity="0.75">${mlha.join("")}</g>${torii.join("")}${lucerny.join("")}`;
+
+/*
+ * Ciferník se kreslí podle dne buildu a natočí na soumrak, ať bez skriptu
+ * sedí s Cedulkou. Skript ho překreslí podle dneška a pustí podle
+ * ořešského času.
+ */
+const { vychod, zapad } = slunce(new Date());
+const zn = znacky(vychod, zapad);
+const tPrvni = TOKI[TOKI.findIndex((t) => t.kami === PRVNI)];
+const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
+const ikony = TOKI.flatMap((t, k) => (t.kami ? [{ id: t.kami, k, a: UHEL(stred(k, zn)), r: (R.kami[k % 2] / 400) * 100 }] : []));
+const oknoVel = ((2 * R.okno) / 400) * 100;
+const nese = (id: PostavaId) => pruvod.find((p) => p.id === id)?.nese ?? "";
 ---
 <section class="pruvod3" id="pruvod" data-hodina="20.8" aria-labelledby="pruvod-nadpis">
   <div class="pruvod3-hlava">
@@ -63,37 +90,99 @@ const pas = `<path d="${kopce}" fill="#E4D6B8" opacity="0.55"/><g fill="#E9D9B2"
     <h2 id="pruvod-nadpis" class="nadpis-2 pruvod3-nadpis">Nahoru se chodí se světlem.</h2>
     <p class="pruvod3-perex">
       Schodů je hodně a po setmění nejsou vidět. Každý si proto nese lampion — a každý jiný.
-      Klepni na kohokoli z nich, něco předvede i cestou.
+      Jdou jen v noci, jeden po druhém, jak odbíjejí staré japonské hodiny: kdo má svou hodinu,
+      toho je vidět oknem uprostřed. Hodinami se dá otáčet.
     </p>
   </div>
 
-  {/* data-sceny-spolu: motory postaviček se stáhnou, až se k oknu přiblíží celý svitek (parta2/lina-scena.ts) — na úzkém okně by scéna mimo výřez svitku čekala až na posunutí */}
-  <div class="svitek" data-sceny-spolu>
-    <span class="svitek-valec svitek-valec-l" aria-hidden="true"></span>
-    <button type="button" class="skryty" data-skryty="pecinka" aria-label="Někdo se tu schovává" style="top:auto;bottom:100%;left:calc(clamp(16px, 2vw, 26px) + 14px);width:46px;transform-origin:50% 100%">
-      <PecinkaSchovka barva="cerna" poza="vykukuje" size={46} />
-    </button>
-    <div class="svitek-papir" data-svitek>
-      <svg class="svitek-pozadi" viewBox={`0 0 ${S} ${V}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <g class="svitek-ujizdi">
-          <g set:html={pas} />
-          <g transform={`translate(${S} 0)`} set:html={pas} />
-        </g>
-      </svg>
-      <ol class="svitek-rada">
-        {pruvod.map((p, i) => {
-          const L = Lampion[p.id];
-          return (
-            <li class="svitek-clen" style={`--i:${i}`}>
-              <div class="svitek-postava"><L varianta="lampion" /></div>
-              <p class="svitek-jmeno">{jmeno(p.id)}</p>
-              <p class="svitek-nese">{p.nese}</p>
-            </li>
-          );
-        })}
-      </ol>
+  <div class="wadokei" data-wadokei>
+    <div class="wd-popis">
+      <p class="wd-cteni">
+        <span class="wd-cteni-znak" lang="ja" data-wd-znak>{tPrvni.znak}</span>
+        <span class="wd-cteni-text">
+          <span class="wd-cteni-radek"><b data-wd-hodina>{tPrvni.hodina[0].toUpperCase() + tPrvni.hodina.slice(1)}</b></span>
+          <span class="wd-cteni-cas" data-wd-cas>{hhmm(zapad)}</span>
+          <span class="wd-cteni-jmeno" data-wd-jmeno>{tPrvni.jmeno}, {UDERY[tPrvni.uderu]}</span>
+          <small data-wd-co>{tPrvni.co}</small>
+        </span>
+      </p>
+      <div class="wd-tlacitka">
+        <button type="button" class="wd-tlacitko" data-wd="noc">Přetočit noc</button>
+        <button type="button" class="wd-tlacitko wd-tlacitko-obrys" data-wd="ted" hidden>Zpátky na teď</button>
+      </div>
     </div>
-    <span class="svitek-valec svitek-valec-p" aria-hidden="true"></span>
+
+    <div class="wd-hodiny">
+      <svg class="wd-zvon" viewBox="0 0 40 46" aria-hidden="true">
+        <path d="M20 2 V7" stroke="#2A1620" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M11 12 Q20 4 29 12 L31 34 Q20 38 9 34 Z" fill="#B9862E" stroke="#6E4C16" stroke-width="1.2" />
+        <path d="M10 24 H30 M10.5 28 H29.5" stroke="#6E4C16" stroke-width="0.9" opacity="0.7" />
+        <circle cx="20" cy="18" r="3" fill="#F3D27A" opacity="0.8" />
+        <path d="M7 34 Q20 40 33 34" stroke="#6E4C16" stroke-width="2.2" fill="none" stroke-linecap="round" />
+      </svg>
+      <button type="button" class="skryty wd-skryty" data-skryty="pecinka" aria-label="Někdo se tu schovává" style="top:auto;bottom:84%;left:13%;width:46px;transform-origin:50% 100%;--u:-14deg">
+        <PecinkaSchovka barva="cerna" poza="vykukuje" size={46} />
+      </button>
+      <div
+        class="wd-cifernik"
+        role="slider"
+        tabindex="0"
+        aria-label="Japonské hodiny wadokei — otoč ciferníkem, šipkami po čtvrthodině"
+        aria-valuemin="0"
+        aria-valuemax="1440"
+        aria-valuenow={Math.round(zapad)}
+        aria-valuetext={`${hhmm(zapad)}, ${tPrvni.hodina}, jde ${jmeno(PRVNI)}`}
+        style={`--otoceni:${(-UHEL(zapad)).toFixed(2)}deg;--okno:${oknoVel.toFixed(2)}%`}
+      >
+        <svg class="wd-svg" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false">
+          <defs set:html={DEFS} />
+          <circle r={R.lak} fill="url(#wd-lak)" />
+          <circle r={R.lak - 4} fill="none" stroke="#D6A23A" stroke-width="1.4" />
+          <circle r={R.licni + 3} fill="none" stroke="#D6A23A" stroke-width="1" />
+          <g class="wd-tocivo" transform={`rotate(${(-UHEL(zapad)).toFixed(2)})`} set:html={cifernik(vychod, zapad)} />
+          <path class="wd-rucicka" d="M0 -170 L-8 -197 H8 Z" />
+        </svg>
+        <div class="wd-kami">
+          {ikony.map((o) => (
+            <span class:list={["wd-ikona", { ted: o.id === PRVNI }]} data-ikona={o.id} data-k={o.k} style={`--a:${o.a.toFixed(2)}deg;--r:${o.r.toFixed(2)}`} title={jmeno(o.id)}>
+              <Postavicka id={o.id} size={30} varianta="kami" />
+            </span>
+          ))}
+        </div>
+        {/* Okno marumado: obloha té hodiny, ujíždějící krajina a kdo právě jde.
+            data-sceny-spolu: motory postaviček se stáhnou spolu, až se okno přiblíží (parta2/lina-scena.ts) */}
+        <div class="wd-okno" data-sceny-spolu>
+          <div class="wd-okno-nebe" data-okno-nebe></div>
+          <div class="wd-okno-hvezdy" data-okno-hvezdy></div>
+          <svg class="wd-krajina" viewBox={`0 0 ${S} ${V}`} preserveAspectRatio="xMinYMax slice" aria-hidden="true" focusable="false">
+            <g class="wd-krajina-ujizdi">
+              <g set:html={pas} />
+              <g transform={`translate(${S} 0)`} set:html={pas} />
+            </g>
+          </svg>
+          <div class="wd-okno-tma" data-okno-tma></div>
+          {pruvod.map((p) => {
+            const L = Lampion[p.id];
+            return (
+              <div class:list={["wd-postava", { odkryty: p.id === PRVNI }]} data-clen={p.id}>
+                <L varianta="lampion" />
+              </div>
+            );
+          })}
+          <p class="wd-okno-den" data-okno-den hidden>
+            <span lang="ja">昼</span>
+            Přes den průvod nejde.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="wd-karta" data-wd-karta>
+      <p class="wd-karta-stitek" data-karta-stitek>Teď jde</p>
+      <p class="wd-karta-jmeno" data-karta-jmeno>{jmeno(PRVNI)}</p>
+      <p class="wd-karta-nese" data-karta-nese>{nese(PRVNI)}</p>
+      <p class="wd-karta-pokyn" data-karta-pokyn>Klepni na ni v okně, něco předvede.</p>
+    </div>
   </div>
 
   <p class="pruvod3-dovetek">

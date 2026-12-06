@@ -25,7 +25,7 @@ export const hlaseni = {
 
 /* ——— Prohlídka: zastávky od oken dozadu ——— */
 
-export type ZastavkaId = "prehled" | "kruhy" | "stoly" | "pec" | "regal" | "voda" | "kafe";
+export type ZastavkaId = "prehled" | "kruhy" | "stoly" | "pec" | "regal" | "voda";
 
 export interface Foto {
   /** Soubor ve images/Dilna nebo fotoorech (importuje komponenta) */
@@ -100,15 +100,6 @@ export const zastavky: Zastavka[] = [
     meta: "linka s dřezem u západní stěny",
     text: "Bez vody se netočí. U dřezu se myjí ruce, houbičky, točny a kbelíky. Nad ním je skříňka s knihami o keramice, Japonsku a čaji a na drátěných policích misky, které se povedly.",
     foto: { soubor: "6685", alt: "Antracitová linka s dřezem a dubovou deskou, nad ní skříňka s knihami a drátěné police se zelenými kusy", popis: "Dřez, kbelíky a houbičky.", kde: "50% 55%" },
-  },
-  {
-    id: "kafe",
-    znak: "茶",
-    nazev: "Kafe",
-    titulek: "Všichni jste vítáni",
-    meta: "kávovar, glazury, knihovnička",
-    text: "Na lince u zadní stěny stojí kávovar a ve skříňce nad ním lahvičky glazur. Vedle je knihovnička. Šedé dveře za zídkou vedou do domu — tam už dílna končí.",
-    foto: { soubor: "6675", alt: "Linka s kávovarem, ve skříňce nad ní lahvičky glazur, nahoře kusy keramiky a vpravo knihovnička", popis: "Kávovar a glazury nad ním.", kde: "50% 50%" },
   },
 ];
 

@@ -378,15 +378,54 @@ export function initDarky() {
     lampa = { x, y };
     if (!snimekLampy) snimekLampy = requestAnimationFrame(krokLampy);
   };
+  /**
+   * Na dotykovém displeji není myš, za kterou by kruh lampy šel — lampa tam
+   * prosvítí rovnou celé jízdenky: kruh doprostřed každé a tak velký, aby
+   * plná záře (do 62 % poloměru) pokryla i rohy.
+   */
+  let celePlochou = false;
+  const prosvitCele = () => {
+    celePlochou = true;
+    for (const { kruh } of kruhy) {
+      const maska = kruh?.closest("mask");
+      if (!kruh || !maska) continue;
+      /* Maska je o 20 větší na každou stranu než jízdenka (darky.ts, uv()) */
+      const w = Number(maska.getAttribute("width") ?? 0) - 40;
+      const h = Number(maska.getAttribute("height") ?? 0) - 40;
+      kruh.setAttribute("cx", (w / 2).toFixed(1));
+      kruh.setAttribute("cy", (h / 2).toFixed(1));
+      kruh.setAttribute("r", (Math.hypot(w, h) / 2 / 0.6).toFixed(0));
+      sviti.add(kruh);
+    }
+  };
   const zhasni = () => {
     lampa = null;
     if (snimekLampy) cancelAnimationFrame(snimekLampy);
     snimekLampy = 0;
     svetlo?.classList.remove("sviti");
     for (const k of sviti) k.setAttribute("cx", "-999");
+    if (celePlochou) for (const { kruh } of kruhy) kruh?.setAttribute("r", "150");
+    celePlochou = false;
     sviti.clear();
   };
-  uvTlacitko?.addEventListener("click", () => {
+  /**
+   * Dotyk, ne myš: tam se kruh za prstem nehoní a jízdenky svítí celé.
+   * Čím se mačkalo, se pozná už při stisku — klik, který z klepnutí
+   * prohlížeč udělá, se v některých mobilních prohlížečích hlásí jako myš.
+   * Bez stisku (Enter, mezerník) rozhodne, jestli zařízení vůbec umí hover.
+   */
+  let stisknuto = "";
+  uvTlacitko?.addEventListener("pointerdown", (e) => {
+    stisknuto = e.pointerType;
+  });
+  const dotykem = (e: Event) => {
+    const typ = stisknuto || (e as PointerEvent).pointerType;
+    stisknuto = "";
+    if (typ === "touch") return true;
+    if (typ === "mouse" || typ === "pen") return false;
+    return window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  };
+  uvTlacitko?.addEventListener("click", (e) => {
     uv = !uv;
     zvuk.cvak();
     koren.classList.toggle("uv", uv);
@@ -401,17 +440,20 @@ export function initDarky() {
       otacec?.style.removeProperty("--rx");
       otacec?.style.removeProperty("--ry");
     });
+    if (dotykem(e)) return prosvitCele();
     const r = kruhy[Math.min(1, kruhy.length - 1)]?.svg?.getBoundingClientRect();
     if (r) posvit(r.left + r.width * 0.5, r.top + r.height * 0.42);
   });
+  /* Myší kruh jde za kurzorem. Dotyk na prosvícené jízdenky nesahá —
+     po zvednutí prstu by jinak přišel pointerleave a lampa by zhasla */
   koren.addEventListener("pointermove", (e) => {
-    if (uv) posvit(e.clientX, e.clientY);
+    if (uv && !celePlochou && e.pointerType !== "touch") posvit(e.clientX, e.clientY);
   });
   koren.addEventListener("pointerdown", (e) => {
-    if (uv) posvit(e.clientX, e.clientY);
+    if (uv && !celePlochou && e.pointerType !== "touch") posvit(e.clientX, e.clientY);
   });
-  koren.addEventListener("pointerleave", () => {
-    if (uv) zhasni();
+  koren.addEventListener("pointerleave", (e) => {
+    if (uv && !celePlochou && e.pointerType !== "touch") zhasni();
   });
 
   /* ——— Zabalit a darovat ——— */

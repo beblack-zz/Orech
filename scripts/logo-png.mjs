@@ -33,7 +33,11 @@ const html = await fetch(zdroj).then((r) => {
   return r.text();
 });
 
-const svg = html.match(/<svg[\s\S]*?<\/svg>/)?.[0];
+const svg = html
+  .match(/<svg[\s\S]*?<\/svg>/)?.[0]
+  // Astro přidává atributy bez hodnoty, které XML parser v sharpu odmítne
+  ?.replace(/\s+data-astro-[\w-]+(="[^"]*")?/g, "")
+  .replace(/<svg(?![^>]*xmlns=)/, '<svg xmlns="http://www.w3.org/2000/svg"');
 if (!svg) throw new Error("Na stránce nebylo žádné SVG.");
 
 await mkdir(slozka, { recursive: true });

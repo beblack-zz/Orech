@@ -23,7 +23,7 @@ stranka("parta-3", () => {
   initObsazeni();
   initZaver();
   initHledani();
-  /* Pecinka vykukuje nad svitkem průvodu — hra na hledání kami */
-  document.querySelectorAll<HTMLElement>(".svitek [data-skryty]").forEach(schovej);
+  /* Pecinka vykukuje zpoza japonských hodin u průvodu — hra na hledání kami */
+  document.querySelectorAll<HTMLElement>(".pruvod3 [data-skryty]").forEach(schovej);
   spust();
 });
